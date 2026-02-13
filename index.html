@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Анимация со звуком</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        .container {
+            text-align: center;
+            position: relative;
+        }
+
+        /* Анимированный круг */
+        .circle {
+            width: 150px;
+            height: 150px;
+            background: linear-gradient(45deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 50%;
+            margin: 0 auto 30px;
+            animation: pulse 2s ease-in-out infinite, rotate 4s linear infinite;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .circle:hover {
+            transform: scale(1.1);
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Анимированные частицы */
+        .particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: rgba(255,255,255,0.8);
+            border-radius: 50%;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .particle:nth-child(1) { left: 10%; animation-delay: 0s; }
+        .particle:nth-child(2) { left: 30%; animation-delay: 0.5s; }
+        .particle:nth-child(3) { left: 50%; animation-delay: 1s; }
+        .particle:nth-child(4) { left: 70%; animation-delay: 1.5s; }
+        .particle:nth-child(5) { left: 90%; animation-delay: 2s; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(100vh) scale(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) scale(1); opacity: 0; }
+        }
+
+        /* Кнопка управления */
+        .btn {
+            padding: 15px 40px;
+            font-size: 18px;
+            color: white;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid white;
+            border-radius: 50px;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+            margin: 10px;
+        }
+
+        .btn:hover {
+            background: white;
+            color: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+
+        .status {
+            margin-top: 20px;
+            color: white;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        /* Дополнительная анимация текста */
+        .title {
+            color: white;
+            font-size: 2em;
+            margin-bottom: 20px;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 10px #fff, 0 0 20px #fff; }
+            to { text-shadow: 0 0 20px #ff00de, 0 0 30px #ff00de; }
+        }
+    </style>
+</head>
+<body>
+    <div class="particles">
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+    </div>
+
+    <div class="container">
+        <h1 class="title">✨ Анимация</h1>
+        
+        <div class="circle" onclick="playSound()"></div>
+        
+        <button class="btn" onclick="toggleSound()">🔊 Включить/Выключить звук</button>
+        <button class="btn" onclick="changeColor()">🎨 Сменить цвет</button>
+        
+        <div class="status" id="status">Нажмите на круг для звука</div>
+    </div>
+
+    <!-- Web Audio API для генерации звука -->
+    <script>
+        let audioContext = null;
+        let isMuted = false;
+        let currentColor = 0;
+        const colors = [
+            'linear-gradient(45deg, #f093fb 0%, #f5576c 100%)',
+            'linear-gradient(45deg, #4facfe 0%, #00f2fe 100%)',
+            'linear-gradient(45deg, #43e97b 0%, #38f9d7 100%)',
+            'linear-gradient(45deg, #fa709a 0%, #fee140 100%)',
+            'linear-gradient(45deg, #a8edea 0%, #fed6e3 100%)'
+        ];
+
+        // Инициализация AudioContext по клику (требование браузеров)
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // Генерация звука
+        function playSound() {
+            initAudio();
+            
+            if (isMuted) return;
+
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            // Настройка звука
+            oscillator.frequency.setValueAtTime(440, audioContext.currentTime); // A4
+            oscillator.frequency.exponentialRampToValueAtTime(880, audioContext.currentTime + 0.1);
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+
+            // Визуальная обратная связь
+            document.getElementById('status').textContent = '♪ Звук воспроизведён!';
+            setTimeout(() => {
+                document.getElementById('status').textContent = 'Нажмите на круг для звука';
+            }, 1000);
+        }
+
+        // Включение/выключение звука
+        function toggleSound() {
+            isMuted = !isMuted;
+            document.getElementById('status').textContent = isMuted ? '🔇 Звук выключен' : '🔊 Звук включен';
+        }
+
+        // Смена цвета анимации
+        function changeColor() {
+            currentColor = (currentColor + 1) % colors.length;
+            document.querySelector('.circle').style.background = colors[currentColor];
+        }
+
+        // Связь с App Inventor через JavaScriptInterface
+        // Для MIT App Inventor используйте: window.AppInventor.setWebViewString("сообщение")
+        function sendToAppInventor(message) {
+            if (window.AppInventor) {
+                window.AppInventor.setWebViewString(message);
+            }
+        }
+
+        // Получение сообщений от App Inventor
+        window.addEventListener('message', function(event) {
+            if (event.data === 'play') {
+                playSound();
+            } else if (event.data === 'mute') {
+                isMuted = true;
+            }
+        });
+    </script>
+</body>
+</html>
